@@ -1,7 +1,7 @@
 """
 Aplikasi Antarmuka Grafis (Desktop GUI)
 Sistem Pengenalan Pola & Deteksi Hama Sayuran
-Mahasiswa: Hananiah Nuri Latifah (2407111787)
+Mahasiswa: Hananiah Nuri Latifah (2407111787) dan Muhamad Radityo Pratama (2407110908)
 """
 
 import os
@@ -65,7 +65,7 @@ class HamaDetectionApp:
 
         sub_lbl = tk.Label(
             header_frame,
-            text="Ekstraksi Fitur Warna (HSV/RGB), Tekstur (GLCM), dan Bentuk (Hu Moments) | Hananiah Nuri Latifah (2407111787)",
+            text="Ekstraksi Fitur Warna (HSV/RGB), Tekstur (GLCM), dan Bentuk (Hu Moments) | Hananiah Nuri Latifah (2407111787) dan Muhamad Radityo Pratama (2407110908)",
             font=("Arial", 9),
             fg="#CBD5E0",
             bg="#1A365D"

@@ -1,7 +1,7 @@
 # Proyek Akhir Mata Kuliah Pengenalan Pola
 
 **Judul Proyek:** Klasifikasi dan Deteksi Jenis Hama Tanaman Sayuran Berdasarkan Ekstraksi Fitur Warna, Tekstur (GLCM), dan Bentuk (Hu Moments)  
-**Mahasiswa:** Hananiah Nuri Latifah (NIM: 2407111787)  
+**Mahasiswa:** Hananiah Nuri Latifah (NIM: 2407111787) dan Muhamad Radityo Pratama (NIM: 2407110908)  
 **Program Studi:** S1 Teknik Informatika, Fakultas Teknik, Universitas Riau  
 **Mata Kuliah:** Pengenalan Pola (Semester 5)
 

@@ -50,6 +50,8 @@ def generate_notebook():
 **Identitas Mahasiswa:**
 - **Nama:** Hananiah Nuri Latifah
 - **NIM:** 2407111787
+- **Nama:** Muhamad Radityo Pratama
+- **NIM:** 2407110908
 - **Mata Kuliah:** Pengenalan Pola (Semester 5)
 - **Program Studi:** S1 Teknik Informatika - Fakultas Teknik, Universitas Riau
 

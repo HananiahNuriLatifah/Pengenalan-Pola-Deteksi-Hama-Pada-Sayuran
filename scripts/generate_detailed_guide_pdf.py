@@ -1,7 +1,7 @@
 """
 Script untuk Meng-generate Dokumen PDF Panduan Lengkap dan Tanya Jawab Dosen
 Proyek Akhir Mata Kuliah Pengenalan Pola: Deteksi & Klasifikasi Hama Tanaman Sayuran
-Mahasiswa: Hananiah Nuri Latifah (2407111787)
+Mahasiswa: Hananiah Nuri Latifah (2407111787) dan Muhamad Radityo Pratama (2407110908)
 """
 
 import os
@@ -167,7 +167,7 @@ def build_pdf_document():
     p_id.paragraph_format.space_after = Pt(0)
     
     r_id = p_id.add_run(
-        "Mahasiswa: Hananiah Nuri Latifah  |  NIM: 2407111787  |  Kelas: Pengenalan Pola\n"
+        "Mahasiswa: Hananiah Nuri Latifah  |  NIM: 2407111787  |  Muhamad Radityo Pratama  |  NIM: 2407110908  |  Kelas: Pengenalan Pola\n"
         "Dosen Pengampu: Dr. Feri Candra, S.T., M.T.  |  Program Studi S1 Teknik Informatika, Universitas Riau"
     )
     r_id.bold = True

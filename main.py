@@ -2,7 +2,7 @@
 Program Utama Proyek Akhir Mata Kuliah Pengenalan Pola
 Judul: Klasifikasi & Deteksi Jenis Hama Sayuran Berdasarkan Fitur Hybrid
        (Warna, Tekstur GLCM+Gabor+LBP, Bentuk Hu Moments+HOG, dan Deep Embeddings EfficientNet-B0)
-Mahasiswa: Hananiah Nuri Latifah (2407111787)
+Mahasiswa: Hananiah Nuri Latifah (2407111787) dan Muhamad Radityo Pratama (2407110908)
 """
 
 import os
