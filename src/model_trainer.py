@@ -34,6 +34,11 @@ class HybridFeatureScaler:
     Scaler khusus fitur hybrid:
     - Blok fitur klasik (Warna, Tekstur, Bentuk): StandardScaler -> L2 Normalizer * classical_weight
     - Blok fitur deep EfficientNet-B0: L2 Normalizer * 1.0
+
+    Parameter `classical_weight` (default 0.25) mengatur bobot kontribusi fitur klasik
+    relatif terhadap fitur deep. Bobot ini dipilih untuk menyeimbangkan dua blok fitur
+    sehingga dimensi yang jauh lebih besar (1.280 deep features) tidak mendominasi total
+    representasi secara tidak seimbang.
     """
 
     def __init__(self, classical_dim: int = 771, classical_weight: float = 0.25):

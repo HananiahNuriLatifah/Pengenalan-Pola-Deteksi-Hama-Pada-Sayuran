@@ -71,7 +71,7 @@ Proyek_Akhir_Pengenalan_Pola/
 |---|---|---|
 | [`app_gui.py`](app_gui.py) | Aplikasi **Desktop GUI (Tkinter)**. Pengguna tinggal klik tombol untuk upload foto hama atau memilih sampel acak, lalu melihat hasil prediksi (nama Indonesia & Inggris), tingkat keyakinan, Top-3 tebakan, dan nilai fitur. | Saat ingin demo aplikasi atau mengetes foto dengan tampilan grafis. |
 | [`predict.py`](predict.py) | Script **CLI (Terminal)** untuk memprediksi 1 foto hama secara cepat menggunakan `models/model_hama.joblib`. Jika dijalankan tanpa argumen path foto, otomatis mengambil sampel acak. | Saat ingin mengetes prediksi langsung dari terminal. |
-| [`main.py`](main.py) | **Script Pipeline Utama (Training & Evaluasi)**. Menjalankan seluruh proses dari muat dataset, ekstraksi 32 fitur, scaling, PCA 2D, training SVM & Random Forest, evaluasi metrik, menyimpan model ke `models/model_hama.joblib`, hingga menyimpan 5 grafik ke `output_figures/`. | Saat ingin melatih ulang model dan menghasilkan ulang semua grafik analisis. |
+| [`main.py`](main.py) | **Script Pipeline Utama (Training & Evaluasi)**. Menjalankan seluruh proses dari muat dataset, ekstraksi 2.051 fitur hybrid, scaling, PCA 2D, training SVM & Random Forest, evaluasi metrik, menyimpan model ke `models/model_hama.joblib`, hingga menyimpan 5 grafik ke `output_figures/`. | Saat ingin melatih ulang model dan menghasilkan ulang semua grafik analisis. |
 | [`deteksi_hama_sayuran.ipynb`](deteksi_hama_sayuran.ipynb) | **Jupyter Notebook** interaktif (siap dijalankan di Jupyter/Google Colab) berisi seluruh alur proyek dari awal sampai uji coba prediksi gambar baru (Bagian 1–10). | Saat ingin presentasi interaktif per langkah atau menjalankan di Colab/Jupyter. |
 
 ### 2. Folder [`src/`](src/) — Modul Inti Pipeline (Mesin di Balik Layar)
@@ -126,17 +126,18 @@ Proyek_Akhir_Pengenalan_Pola/
 3. Menambahkan cache indeks ke `cache/.cache_index_*.json` agar proses load berikutnya instan, serta mengujinya dengan [`tests/test_dataset_loader.py`](tests/test_dataset_loader.py).
 
 ### Tahap 3: Merancang Ekstraksi Fitur Citra (`src/feature_extractor.py`)
-Karena memakai pengenalan pola klasik, setiap gambar diubah menjadi **32 angka fitur**:
+Karena memakai pengenalan pola klasik, setiap gambar diubah menjadi **2.051 angka fitur hybrid**:
 1. **Normalisasi Ukuran:** Resize citra seragam menjadi `128 x 128` piksel.
 2. **Fitur Warna (20 fitur):** `mean` dan `std` kanal BGR (6) & HSV (6), plus histogram 8-bin kanal Hue (8).
 3. **Fitur Tekstur GLCM (5 fitur):** Kuantisasi citra keabuan ke 16 level, lalu hitung *Contrast, Dissimilarity, Homogeneity, Energy,* dan *Correlation*.
 4. **Fitur Bentuk Hu Moments (7 fitur):** *Gaussian Blur* + *Otsu Thresholding* untuk memisahkan siluet hama, lalu hitung 7 *Hu Invariant Moments* logaritmik.
-5. Menguji kebenaran dimensi & nilai fitur lewat [`tests/test_feature_extractor.py`](tests/test_feature_extractor.py).
+5. **Fitur Deep (1.280 dimensi):** Embedding *EfficientNet-B0* sebagai fitur semantik mendalam.
+6. Menguji kebenaran dimensi & nilai fitur lewat [`tests/test_feature_extractor.py`](tests/test_feature_extractor.py).
 
 ### Tahap 4: Standardisasi Fitur & Reduksi Dimensi PCA (`main.py` & `src/model_trainer.py`)
 1. Mengekstrak matriks fitur `X_train_raw` dan `X_test_raw` dari seluruh sampel.
 2. Melakukan standardisasi dengan `StandardScaler` (**di-fit hanya pada data latih**) agar skala seluruh fitur seragam dan bebas *data leakage*.
-3. Mereduksi 32 dimensi menjadi 2D (`PC1` & `PC2`) menggunakan `compute_pca_2d` untuk memetakan sebaran klaster tiap kelas.
+3. Mereduksi 2.051 dimensi menjadi 2D (`PC1` & `PC2`) menggunakan `compute_pca_2d` untuk memetakan sebaran klaster tiap kelas.
 
 ### Tahap 5: Pelatihan & Evaluasi Model (`src/model_trainer.py`)
 1. Melatih dan membandingkan **Support Vector Machine (SVM - RBF)** dan **Random Forest Classifier** pada data uji yang sama.

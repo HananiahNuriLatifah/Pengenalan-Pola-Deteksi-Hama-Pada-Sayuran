@@ -320,7 +320,7 @@ def build_pdf_document():
         r.font.color.rgb = RGBColor(0x00, 0x33, 0x66)
 
     doc.add_paragraph(
-        "Dengan total 32 fitur per sampel citra, manusia tidak dapat memvisualisasikan data secara langsung. "
+        "Dengan total 2.051 fitur per sampel citra, manusia tidak dapat memvisualisasikan data secara langsung. "
         "Oleh karena itu, sesuai Slide 2 Kotak 4 pada panduan kuliah, dilakukan reduksi dimensi menggunakan "
         "Principal Component Analysis (PCA) ke dalam 2 komponen utama (PC1 dan PC2). "
         "PCA mencari arah variansi maksimum melalui dekomposisi nilai eigen (eigenvalues) dari matriks kovariansi data."
@@ -544,8 +544,7 @@ def build_pdf_document():
         (
             "Q10. Apa kesimpulan akhir dan rekomendasi perbaikan proyek ini ke depan?",
             "Jawaban yang Harus Disampaikan:\n"
-            "• Kesimpulan: Fitur gabungan Warna (HSV/RGB), Tekstur (GLCM), dan Bentuk (Hu Moments) berhasil membentuk representasi numerik 32 dimensi "
-            "yang mampu membedakan karakteristik visual fisis serangga dengan performa 2x lipat baseline acak.\n"
+            "• Kesimpulan: Fitur gabungan Warna (HSV/RGB), Tekstur (GLCM/Gabor/LBP), Bentuk (Hu/HOG), dan Deep EfficientNet-B0 (2.051 dimensi) berhasil membentuk representasi numerik yang mampu membedakan karakteristik visual fisis serangga dengan performa ~2x lipat baseline acak.\n"
             "• Rekomendasi Masa Depan: Menerapkan pendekatan hibrida—yaitu menggunakan YOLOv8 untuk mendeteksi kotak pembatas (bounding box) hama, "
             "lalu mengkombinasikan fitur transfer learning (MobileNet) dengan fitur morfologi tekstur GLCM untuk mencapai akurasi tingkat produksi pertanian (> 90%)."
         )
@@ -601,7 +600,7 @@ def build_pdf_document():
         [
             "02:30 - 03:30",
             "Visualisasi PCA 2D",
-            "Tunjukkan Gambar 2! Jelaskan reduksi 32 dimensi ke 2D. Sebutkan bahwa PC1 & PC2 menangkap ~29.7% variansi. Jelaskan mengapa Bees dan Earthworms terpisah baik, sedangkan serangga berlatar daun saling overlap."
+            "Tunjukkan Gambar 2! Jelaskan reduksi 2.051 dimensi ke 2D. Sebutkan bahwa PC1 & PC2 menangkap ~29.7% variansi. Jelaskan mengapa Bees dan Earthworms terpisah baik, sedangkan serangga berlatar daun saling overlap."
         ],
         [
             "03:30 - 04:30",

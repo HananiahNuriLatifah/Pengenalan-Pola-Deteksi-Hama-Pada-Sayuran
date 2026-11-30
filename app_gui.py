@@ -225,17 +225,18 @@ class HamaDetectionApp:
 
         # Detail Fitur
         feat_txt = (
-            f"1. Fitur Warna (HSV):\n"
+            "1. Fitur Warna (HSV):\n"
             f"   - Rata-rata Hue (Warna Pokok)   : {f_color[6]:.2f}\n"
             f"   - Rata-rata Saturation (Kepekatan): {f_color[8]:.2f}\n"
             f"   - Rata-rata Value (Kecerahan)    : {f_color[10]:.2f}\n\n"
-            f"2. Fitur Tekstur (GLCM Spasial):\n"
+            "2. Fitur Tekstur (GLCM Spasial):\n"
             f"   - Contrast (Ketajaman Variasi)   : {f_glcm[0]:.3f}\n"
+            f"   - Dissimilarity (Perbedaan)      : {f_glcm[1]:.3f}\n"
             f"   - Homogeneity (Keseragaman Pola) : {f_glcm[2]:.3f}\n"
-            f"   - Energy (Keteraturan Tekstur)   : {f_glcm[3]:.4f}\n\n"
-            f"3. Fitur Bentuk (Hu Invariant Moments):\n"
-            f"   - Hu Moment 1 (Luas Penyebaran)  : {f_hu[0]:.2f}\n"
-            f"   - Hu Moment 2 (Elongasi / Lonjong): {f_hu[1]:.2f}"
+            f"   - Energy (Keteraturan Tekstur)   : {f_glcm[3]:.4f}\n"
+            f"   - Correlation (Ketergantungan)   : {f_glcm[4]:.3f}\n\n"
+            "3. Fitur Bentuk (Hu Invariant Moments):\n"
+            + "".join(f"   - Hu Moment {i+1} (Invarian)   : {f_hu[i]:.2f}\n" for i in range(7))
         )
         self.lbl_features.configure(text=feat_txt)
 

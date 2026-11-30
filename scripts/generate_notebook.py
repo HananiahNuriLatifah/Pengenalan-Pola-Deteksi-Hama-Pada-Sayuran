@@ -196,7 +196,7 @@ plt.show()""")
 ## 5. Pra-pemrosesan Fitur & Reduksi Dimensi PCA (2D)
 *(Sesuai Slide 2 Kotak 4 panduan Contoh Proyek PPOLA)*
 
-Sebelum dilakukan pemodelan dan reduksi dimensi, seluruh fitur distandarisasi menggunakan `StandardScaler` ($z = \\frac{x - \\mu}{\\sigma}$) pada data latih untuk mencegah *data leakage*. Selanjutnya, PCA digunakan untuk mereduksi 32 fitur menjadi 2 komponen utama (PC1 dan PC2) guna mengamati sebaran dan separabilitas klaster data.""")
+Sebelum dilakukan pemodelan dan reduksi dimensi, seluruh fitur distandarisasi menggunakan `StandardScaler` ($z = \\frac{x - \\mu}{\\sigma}$) pada data latih untuk mencegah *data leakage*. Selanjutnya, PCA digunakan untuk mereduksi 2.051 fitur menjadi 2 komponen utama (PC1 dan PC2) guna mengamati sebaran dan separabilitas klaster data.""")
 
     add_code("""# Hybrid Skalisasi & Normalisasi L2 Fitur
 from src.model_trainer import HybridFeatureScaler, compute_pca_2d
@@ -304,7 +304,7 @@ Anda dapat mencoba menguji foto serangga atau hama sayuran milik Anda sendiri de
     \"\"\"
     Fungsi interaktif untuk memprediksi jenis hama dari sebuah file foto:
     1. Membaca gambar dan menampilkan fotonya.
-    2. Mengekstrak 32 fitur (Warna, Tekstur GLCM, Bentuk Hu Moments).
+    2. Mengekstrak 2.051 fitur hybrid (Warna, Tekstur GLCM/Gabor/LBP, Bentuk Hu/HOG, Deep EfficientNet-B0).
     3. Memprediksi nama hama dan tingkat keyakinan (probabilitas).
     \"\"\"
     if not os.path.exists(path_foto):

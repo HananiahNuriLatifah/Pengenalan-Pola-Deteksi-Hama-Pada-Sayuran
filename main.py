@@ -58,15 +58,19 @@ def main():
     print(f"Direktori Gambar Out  : {output_fig_dir}\n")
 
     # 1. Pemuatan Dataset Penuh + Dataset Tambahan (jika ada)
+    # Gunakan env var EVAL_SPLIT untuk memilih split evaluasi (default: valid).
+    # Contoh: EVAL_SPLIT=test py -3.11 main.py
+    eval_split = os.environ.get("EVAL_SPLIT", "valid")
     print("[TAHAP 1] Memuat Seluruh Sampel Dataset Citra Hama...")
     class_names = get_class_names(dataset_dir)
     print(f"Total Kelas ({len(class_names)}): {', '.join(class_names)}")
+    print(f"Split Evaluasi        : {eval_split}")
 
     train_imgs, train_lbls, _ = load_dataset_samples(
         dataset_dir, split="train", max_samples_per_class=None, random_seed=42, cache_dir=cache_dir
     )
     test_imgs, test_lbls, _ = load_dataset_samples(
-        dataset_dir, split="valid", max_samples_per_class=None, random_seed=42, cache_dir=cache_dir
+        dataset_dir, split=eval_split, max_samples_per_class=None, random_seed=42, cache_dir=cache_dir
     )
 
     extra_imgs, extra_lbls, extra_summary = load_additional_dataset_samples(

@@ -43,7 +43,7 @@ def predict(image_path: str, model_path: str = None):
         print(f"[ERROR] Gagal membaca citra dari {image_path}")
         return
 
-    # Ekstraksi 32 dimensi fitur (Warna, Tekstur GLCM, Bentuk Hu Moments)
+    # Ekstraksi 2.051 dimensi fitur hybrid (Warna, Tekstur GLCM/Gabor/LBP, Bentuk Hu/HOG, Deep EfficientNet-B0)
     features = extract_all_features(img_bgr)
     features_scaled = scaler.transform(features.reshape(1, -1))
 
