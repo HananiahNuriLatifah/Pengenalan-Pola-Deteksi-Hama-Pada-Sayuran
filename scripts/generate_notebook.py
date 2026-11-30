@@ -122,9 +122,9 @@ class_names = [
 print(f"Direktori Dataset: {dataset_dir}")
 print(f"Total Kelas Target ({len(class_names)}): {class_names}")
 
-# Muat data latih dan data uji
-train_imgs, train_lbls, _ = load_dataset_samples(dataset_dir, split="train", max_samples_per_class=35, random_seed=42)
-test_imgs, test_lbls, _ = load_dataset_samples(dataset_dir, split="valid", max_samples_per_class=12, random_seed=42)
+# Muat seluruh data latih dan data uji
+train_imgs, train_lbls, _ = load_dataset_samples(dataset_dir, split="train", max_samples_per_class=None, random_seed=42)
+test_imgs, test_lbls, _ = load_dataset_samples(dataset_dir, split="valid", max_samples_per_class=None, random_seed=42)
 
 print(f"Jumlah Sampel Data Latih (Train Set): {len(train_imgs)} citra")
 print(f"Jumlah Sampel Data Uji   (Test Set) : {len(test_imgs)} citra")""")
@@ -146,31 +146,24 @@ Sesuai materi perkuliahan Pengenalan Pola, citra diubah menjadi representasi vek
 3. **Fitur Bentuk Hu Moments (7 Dimensi):**
    - 7 momen invarian Hu logaritmik yang mempertahankan bentuk objek dari efek translasi, rotasi, dan perubahan skala.""")
 
-    add_code("""from src.feature_extractor import extract_all_features, get_feature_names
+    add_code("""from src.feature_extractor import (
+    CLASSICAL_FEATURE_DIM,
+    extract_all_features,
+    extract_dataset_features_batch,
+    get_feature_names,
+)
 
 feat_names = get_feature_names()
-print(f"Total Dimensi Fitur: {len(feat_names)} fitur per citra")
-print(f"Daftar Fitur: {feat_names[:6]} ... {feat_names[-7:]}")
+print(f"Total Dimensi Fitur Hybrid: {len(feat_names)} fitur per citra")
+print(f"Daftar Fitur: {feat_names[:6]} ... {feat_names[-6:]}")
 
-# Proses ekstraksi fitur untuk seluruh dataset
-def extract_dataset(img_paths, labels):
-    X, y, valid_paths = [], [], []
-    for p, lbl in zip(img_paths, labels):
-        img = cv2.imread(p)
-        if img is not None:
-            vec = extract_all_features(img)
-            X.append(vec)
-            y.append(lbl)
-            valid_paths.append(p)
-    return np.array(X), np.array(y), valid_paths
-
-print("\nMengekstrak fitur data latih...")
-X_train_raw, y_train, train_valid_imgs = extract_dataset(train_imgs, train_lbls)
+print("\\nMengekstrak fitur data latih...")
+X_train_raw, y_train, train_valid_imgs = extract_dataset_features_batch(train_imgs, train_lbls, batch_size=64, progress_label="Train")
 
 print("Mengekstrak fitur data uji...")
-X_test_raw, y_test, test_valid_imgs = extract_dataset(test_imgs, test_lbls)
+X_test_raw, y_test, test_valid_imgs = extract_dataset_features_batch(test_imgs, test_lbls, batch_size=64, progress_label="Valid")
 
-print(f"\nDimensi Matriks Fitur Data Latih: {X_train_raw.shape}")
+print(f"\\nDimensi Matriks Fitur Data Latih: {X_train_raw.shape}")
 print(f"Dimensi Matriks Fitur Data Uji   : {X_test_raw.shape}")""")
 
     # Visualisasi Contoh Ekstraksi Fitur
@@ -203,14 +196,13 @@ plt.show()""")
 
 Sebelum dilakukan pemodelan dan reduksi dimensi, seluruh fitur distandarisasi menggunakan `StandardScaler` ($z = \\frac{x - \\mu}{\\sigma}$) pada data latih untuk mencegah *data leakage*. Selanjutnya, PCA digunakan untuk mereduksi 32 fitur menjadi 2 komponen utama (PC1 dan PC2) guna mengamati sebaran dan separabilitas klaster data.""")
 
-    add_code("""# Standardisasi Fitur
-scaler = StandardScaler()
+    add_code("""# Hybrid Skalisasi & Normalisasi L2 Fitur
+from src.model_trainer import HybridFeatureScaler, compute_pca_2d
+from src.visualizer import plot_pca_feature_space
+
+scaler = HybridFeatureScaler(classical_dim=CLASSICAL_FEATURE_DIM, classical_weight=0.25)
 X_train_scaled = scaler.fit_transform(X_train_raw)
 X_test_scaled = scaler.transform(X_test_raw)
-
-# Reduksi Dimensi 2D PCA
-from src.model_trainer import compute_pca_2d
-from src.visualizer import plot_pca_feature_space
 
 pca_coords, pca_model = compute_pca_2d(X_train_scaled)
 pca_fig_path = os.path.join("output_figures", "2_visualisasi_pca_2d.png")
@@ -236,12 +228,12 @@ from src.visualizer import plot_confusion_matrices, plot_model_comparison
 
 # Training dan Evaluasi
 eval_results = train_and_evaluate_models(
-    X_train_scaled, y_train, X_test_scaled, y_test, class_names
+    X_train_scaled, y_train, X_test_scaled, y_test, class_names, include_ensemble=True
 )
 
 # Tampilkan tabel perbandingan metrik evaluasi
 comparison_table = []
-for m_name in ["SVM", "RandomForest"]:
+for m_name in ["SVM", "RandomForest", "Ensemble"]:
     res = eval_results[m_name]
     comparison_table.append({
         "Model": m_name,
@@ -265,7 +257,8 @@ plot_confusion_matrices(
     eval_results["SVM"]["confusion_matrix"],
     eval_results["RandomForest"]["confusion_matrix"],
     class_names,
-    cm_fig_path
+    cm_fig_path,
+    cm_ens=eval_results["Ensemble"]["confusion_matrix"]
 )
 
 plt.figure(figsize=(16, 7))
@@ -289,7 +282,7 @@ Menguji kemampuan model terbaik dalam mengklasifikasikan sampel citra uji baru y
 
     add_code("""from src.visualizer import plot_sample_predictions
 
-best_model = "SVM" if eval_results["SVM"]["f1"] >= eval_results["RandomForest"]["f1"] else "RandomForest"
+best_model = max(eval_results.keys(), key=lambda m: eval_results[m]["f1"])
 best_preds = eval_results[best_model]["y_pred"]
 
 pred_fig_path = os.path.join("output_figures", "5_hasil_prediksi_sampel.png")

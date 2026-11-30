@@ -131,19 +131,24 @@ def plot_confusion_matrices(
     cm_svm: np.ndarray,
     cm_rf: np.ndarray,
     class_names: list[str],
-    output_path: str
+    output_path: str,
+    cm_ens: np.ndarray = None
 ):
     """
-    Visualisasi matriks konfusi (Confusion Matrix) untuk kedua model.
+    Visualisasi matriks konfusi (Confusion Matrix) untuk model SVM, Random Forest, dan Ensemble.
     """
-    fig, axes = plt.subplots(1, 2, figsize=(16, 7), facecolor='white')
+    panels = [
+        (cm_svm, "Confusion Matrix: SVM (RBF Kernel)", "Blues"),
+        (cm_rf, "Confusion Matrix: Random Forest", "Greens"),
+    ]
+    if cm_ens is not None:
+        panels.append((cm_ens, "Confusion Matrix: Ensemble (SVM+LR+ET)", "Purples"))
 
-    for ax, cm, title, cmap in zip(
-        axes,
-        [cm_svm, cm_rf],
-        ["Confusion Matrix: Support Vector Machine (SVM)", "Confusion Matrix: Random Forest Classifier"],
-        ["Blues", "Greens"]
-    ):
+    fig, axes = plt.subplots(1, len(panels), figsize=(7.8 * len(panels), 7), facecolor='white')
+    if len(panels) == 1:
+        axes = [axes]
+
+    for ax, (cm, title, cmap) in zip(axes, panels):
         sns.heatmap(
             cm,
             ax=ax,
@@ -169,34 +174,34 @@ def plot_model_comparison(metrics_dict: dict, output_path: str):
     """
     Perbandingan performa model (Accuracy, Precision, Recall, F1) dalam bentuk Bar Chart.
     """
-    plt.figure(figsize=(9, 5.5), facecolor='white')
     metric_names = ["Accuracy", "Precision", "Recall", "F1-Score"]
     metric_keys = ["accuracy", "precision", "recall", "f1"]
 
+    model_keys = list(metrics_dict.keys())
+    n_models = len(model_keys)
     x = np.arange(len(metric_names))
-    width = 0.35
+    width = 0.8 / max(n_models, 1)
 
-    svm_vals = [metrics_dict["SVM"][k] * 100 for k in metric_keys]
-    rf_vals = [metrics_dict["RandomForest"][k] * 100 for k in metric_keys]
+    color_map = {
+        "SVM": ("SVM (Kernel RBF)", "#2b6cb0"),
+        "RandomForest": ("Random Forest", "#2f855a"),
+        "Ensemble": ("Ensemble (SVM+LR+ET)", "#6b46c1"),
+    }
 
-    fig, ax = plt.subplots(figsize=(9, 5.2), facecolor='white')
-    rects1 = ax.bar(x - width/2, svm_vals, width, label='SVM (Kernel RBF)', color='#2b6cb0', edgecolor='black', linewidth=0.7)
-    rects2 = ax.bar(x + width/2, rf_vals, width, label='Random Forest', color='#2f855a', edgecolor='black', linewidth=0.7)
-
-    # Tambahkan angka di atas batang
-    for rect in rects1:
-        h = rect.get_height()
-        ax.annotate(f'{h:.1f}%',
-                    xy=(rect.get_x() + rect.get_width() / 2, h),
-                    xytext=(0, 3), textcoords="offset points",
-                    ha='center', va='bottom', fontsize=9, fontweight='bold')
-
-    for rect in rects2:
-        h = rect.get_height()
-        ax.annotate(f'{h:.1f}%',
-                    xy=(rect.get_x() + rect.get_width() / 2, h),
-                    xytext=(0, 3), textcoords="offset points",
-                    ha='center', va='bottom', fontsize=9, fontweight='bold')
+    fig, ax = plt.subplots(figsize=(10, 5.4), facecolor='white')
+    for idx, m_key in enumerate(model_keys):
+        vals = [metrics_dict[m_key][k] * 100 for k in metric_keys]
+        label, color = color_map.get(m_key, (m_key, "#4a5568"))
+        offset = (idx - (n_models - 1) / 2.0) * width
+        rects = ax.bar(x + offset, vals, width, label=label, color=color, edgecolor='black', linewidth=0.7)
+        for rect in rects:
+            h = rect.get_height()
+            ax.annotate(
+                f'{h:.1f}%',
+                xy=(rect.get_x() + rect.get_width() / 2, h),
+                xytext=(0, 3), textcoords="offset points",
+                ha='center', va='bottom', fontsize=8.5, fontweight='bold'
+            )
 
     ax.set_ylabel('Skor Performa (%)', fontsize=11, fontweight='bold')
     ax.set_title('Perbandingan Performa Model Klasifikasi Hama Sayuran', fontsize=13, fontweight='bold', pad=12)
@@ -204,7 +209,7 @@ def plot_model_comparison(metrics_dict: dict, output_path: str):
     ax.set_xticklabels(metric_names, fontsize=11, fontweight='bold')
     ax.set_ylim(0, 110)
     ax.grid(axis='y', linestyle='--', alpha=0.5)
-    ax.legend(loc='lower right', frameon=True, fontsize=10)
+    ax.legend(loc='upper right', frameon=True, fontsize=9.5)
 
     plt.tight_layout()
     plt.savefig(output_path, dpi=300, bbox_inches='tight')

@@ -1,14 +1,15 @@
 """
 Modul Pemuatan Dataset Deteksi Hama Sayuran
+Mendukung dataset utama (format YOLO) dan dataset tambahan (folder per kelas, mis. Kaggle/CCMT).
 Mata Kuliah: Pengenalan Pola
 """
 
 import os
-import glob
 import re
 import json
 import random
 from collections import defaultdict
+import cv2
 
 DEFAULT_CLASSES = [
     "Ants", "Bees", "Beetles", "Caterpillars", "Earthworms",
@@ -31,6 +32,29 @@ CLASS_NAMES_ID = {
     "Weevils": "Kumbang Moncong",
 }
 
+# Pemetaan kata kunci folder dataset tambahan (mis. Kaggle CCMT / ScienceDirect S2352340923004250)
+EXTRA_CLASS_KEYWORD_MAP = {
+    "ant": "Ants",
+    "bee": "Bees",
+    "beetle": "Beetles",
+    "leaf beetle": "Beetles",
+    "caterpillar": "Caterpillars",
+    "fall armyworm": "Caterpillars",
+    "armyworm": "Caterpillars",
+    "earthworm": "Earthworms",
+    "earwig": "Earwigs",
+    "grasshopper": "Grasshoppers",
+    "grasshoper": "Grasshoppers",
+    "moth": "Moths",
+    "slug": "Slugs",
+    "snail": "Snails",
+    "wasp": "Wasps",
+    "weevil": "Weevils",
+}
+
+VALID_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+
+
 def _has_split_data(dataset_dir: str, split: str) -> bool:
     """Memeriksa apakah split tertentu memiliki folder images dan labels yang terisi."""
     img_dir = os.path.join(dataset_dir, split, "images")
@@ -41,6 +65,7 @@ def _has_split_data(dataset_dir: str, split: str) -> bool:
         and len(os.listdir(img_dir)) > 0
         and len(os.listdir(lbl_dir)) > 0
     )
+
 
 def resolve_dataset_dir(project_root: str) -> str:
     """
@@ -59,6 +84,7 @@ def resolve_dataset_dir(project_root: str) -> str:
             return cand
     return candidates[0]
 
+
 def resolve_test_images_dir(project_root: str) -> str:
     """Menentukan direktori gambar uji (test/images) dari ./dataset atau ../dataset."""
     candidates = [
@@ -69,6 +95,7 @@ def resolve_test_images_dir(project_root: str) -> str:
         if os.path.isdir(cand) and len(os.listdir(cand)) > 0:
             return cand
     return candidates[0]
+
 
 def get_class_names(dataset_dir: str) -> list[str]:
     """Membaca daftar nama kelas dari data.yaml jika ada, atau menggunakan default."""
@@ -87,15 +114,46 @@ def get_class_names(dataset_dir: str) -> list[str]:
             pass
     return DEFAULT_CLASSES
 
+
+def get_yolo_bbox_crop(img, img_path: str, pad_ratio: float = 0.15):
+    """
+    Mengambil potongan ROI objek hama berdasarkan bounding box YOLO (.txt) bila tersedia.
+    Mengembalikan None jika label tidak ada atau bbox sudah mencakup hampir seluruh citra.
+    """
+    lbl_path = img_path.replace(os.sep + "images" + os.sep, os.sep + "labels" + os.sep)
+    lbl_path = os.path.splitext(lbl_path)[0] + ".txt"
+    if not os.path.exists(lbl_path):
+        return None
+    try:
+        with open(lbl_path, "r", encoding="utf-8") as f:
+            parts = f.readline().strip().split()
+        if len(parts) < 5:
+            return None
+        xc, yc, bw, bh = map(float, parts[1:5])
+        h, w = img.shape[:2]
+        pad_w, pad_h = bw * pad_ratio, bh * pad_ratio
+        x1 = max(0, int((xc - bw / 2.0 - pad_w) * w))
+        y1 = max(0, int((yc - bh / 2.0 - pad_h) * h))
+        x2 = min(w, int((xc + bw / 2.0 + pad_w) * w))
+        y2 = min(h, int((yc + bh / 2.0 + pad_h) * h))
+        crop_w, crop_h = x2 - x1, y2 - y1
+        if crop_w < 16 or crop_h < 16 or (crop_w * crop_h) > 0.85 * w * h:
+            return None
+        return img[y1:y2, x1:x2]
+    except Exception:
+        return None
+
+
 def load_dataset_samples(
     dataset_dir: str,
     split: str = "train",
-    max_samples_per_class: int = 40,
+    max_samples_per_class: int | None = None,
     random_seed: int = 42,
-    cache_dir: str = None
+    cache_dir: str | None = None
 ) -> tuple[list[str], list[int], list[str]]:
     """
     Memuat sampel citra dan labelnya secara seimbang antar kelas dengan opsi caching.
+    Jika max_samples_per_class=None, seluruh citra pada split dimuat.
     """
     random.seed(random_seed)
     class_names = get_class_names(dataset_dir)
@@ -105,7 +163,6 @@ def load_dataset_samples(
     if not os.path.exists(images_dir) or not os.path.exists(labels_dir):
         raise FileNotFoundError(f"Folder split {split} tidak ditemukan di {dataset_dir}")
 
-    # Cek cache index jika ada
     if cache_dir is None:
         project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         cache_dir = os.path.join(project_root, "cache")
@@ -123,28 +180,23 @@ def load_dataset_samples(
             class_to_images = defaultdict(list)
 
     if not class_to_images:
-        valid_exts = {".jpg", ".jpeg", ".png", ".bmp"}
         img_by_stem = {}
         for fname in os.listdir(images_dir):
             stem, ext = os.path.splitext(fname)
-            if ext.lower() in valid_exts:
+            if ext.lower() in VALID_IMAGE_EXTS:
                 img_by_stem[stem] = os.path.join(images_dir, fname)
 
-        label_files = sorted(os.listdir(labels_dir))
-        for lf in label_files:
+        for lf in sorted(os.listdir(labels_dir)):
             if not lf.endswith(".txt"):
                 continue
             stem = os.path.splitext(lf)[0]
             if stem not in img_by_stem:
                 continue
-            
             lbl_path = os.path.join(labels_dir, lf)
             try:
                 with open(lbl_path, "r", encoding="utf-8") as f:
                     line = f.readline()
-                if not line:
-                    continue
-                first_parts = line.strip().split()
+                first_parts = line.strip().split() if line else []
                 if not first_parts:
                     continue
                 class_id = int(first_parts[0])
@@ -153,7 +205,6 @@ def load_dataset_samples(
             except Exception:
                 continue
 
-        # Simpan ke cache agar pemanggilan berikutnya instan (< 0.1 detik)
         try:
             with open(cache_file, "w", encoding="utf-8") as cf:
                 json.dump(class_to_images, cf)
@@ -174,3 +225,47 @@ def load_dataset_samples(
             selected_labels.append(cls_id)
 
     return selected_images, selected_labels, class_names
+
+
+def load_additional_dataset_samples(
+    extra_dir: str,
+    class_names: list[str],
+    max_samples_per_class: int | None = 500,
+    random_seed: int = 42,
+) -> tuple[list[str], list[int], dict[str, int]]:
+    """
+    Memuat dataset tambahan berbasis struktur folder-per-kelas (seperti Kaggle CCMT / Mendeley)
+    dan memetakannya ke kelas hama yang bersesuaian.
+    """
+    if not os.path.isdir(extra_dir):
+        return [], [], {}
+
+    class_to_idx = {name: i for i, name in enumerate(class_names)}
+    grouped = defaultdict(list)
+
+    for root, _, files in os.walk(extra_dir):
+        folder_norm = os.path.basename(root).lower().replace("_", " ").replace("-", " ").strip()
+        matched_class = None
+        for kw, target in EXTRA_CLASS_KEYWORD_MAP.items():
+            if kw in folder_norm and target in class_to_idx:
+                matched_class = target
+                break
+        if matched_class is None:
+            continue
+
+        for fname in files:
+            if os.path.splitext(fname)[1].lower() in VALID_IMAGE_EXTS:
+                grouped[matched_class].append(os.path.join(root, fname))
+
+    rng = random.Random(random_seed)
+    extra_imgs, extra_lbls = [], []
+    summary = {}
+    for cls_name, paths in sorted(grouped.items()):
+        if max_samples_per_class is not None and len(paths) > max_samples_per_class:
+            paths = rng.sample(paths, max_samples_per_class)
+        cls_idx = class_to_idx[cls_name]
+        extra_imgs.extend(paths)
+        extra_lbls.extend([cls_idx] * len(paths))
+        summary[cls_name] = len(paths)
+
+    return extra_imgs, extra_lbls, summary

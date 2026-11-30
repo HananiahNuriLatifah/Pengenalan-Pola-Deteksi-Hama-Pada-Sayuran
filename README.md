@@ -12,12 +12,13 @@
 Proyek ini mengimplementasikan sistem pengenalan pola berbasis citra digital untuk mengklasifikasikan **12 jenis hama tanaman sayuran**:
 `Ants`, `Bees`, `Beetles`, `Caterpillars`, `Earthworms`, `Earwigs`, `Grasshoppers`, `Moths`, `Slugs`, `Snails`, `Wasps`, dan `Weevils`.
 
-Setiap foto hama diubah menjadi **32 angka ciri (fitur)** dari 3 domain:
-1. **Warna (20 fitur):** Rata-rata (*mean*) & standar deviasi kanal BGR dan HSV (12 fitur), ditambah histogram 8-bin kanal Hue (8 fitur).
-2. **Tekstur (5 fitur):** *Gray Level Co-occurrence Matrix* (GLCM) terkuantisasi 16 tingkat keabuan (*Contrast, Dissimilarity, Homogeneity, Energy, Correlation*).
-3. **Bentuk (7 fitur):** 7 *Hu Invariant Moments* logaritmik dari citra biner hasil segmentasi *Otsu thresholding*.
+Setiap foto hama diubah menjadi **2.051 angka ciri (fitur hybrid)** dari 4 domain:
+1. **Warna (222 fitur):** Rata-rata (*mean*) & standar deviasi kanal BGR, HSV, dan CIELAB pada area global, tengah (50%), serta 4 kuadran, ditambah histogram 2D Hue-Saturation (12×6 bin) ternormalisasi *Hellinger* (global & tengah).
+2. **Tekstur (92 fitur):** *Gray Level Co-occurrence Matrix* (GLCM) multi-arah (0°, 45°, 90°, 135°) pada jarak `d=1` dan `d=3` (*Contrast, Dissimilarity, Homogeneity, Energy, Correlation, Entropy*), Gabor Filter Bank (8 kernel), dan *Local Binary Pattern* (LBP) histogram 32-bin (global & tengah).
+3. **Bentuk (457 fitur):** 7 *Hu Invariant Moments* logaritmik dari segmentasi *Otsu thresholding* (global & tengah), kepadatan tepi *Canny*, dan deskriptor **HOG** (*Histogram of Oriented Gradients* 64×64).
+4. **Deep Semantic Features (1.280 fitur):** *Transfer learning embeddings* dari backbone pretrained **EfficientNet-B0**.
 
-Hasil ekstraksi fitur tersebut kemudian distandarisasi (`StandardScaler`), divisualisasikan sebarannya ke 2D dengan **PCA**, lalu dilatih dan dibandingkan menggunakan **Support Vector Machine (SVM - RBF)** dan **Random Forest Classifier**.
+Hasil ekstraksi fitur dari seluruh **11.499 citra latih** tersebut diskalakan menggunakan `HybridFeatureScaler` (`StandardScaler` + L2 normalisasi terpisah untuk blok klasik & deep), divisualisasikan ke 2D dengan **PCA**, lalu dilatih dan dibandingkan menggunakan **Support Vector Machine (SoftSVM - RBF)**, **Random Forest Classifier**, dan **Ensemble (SVM + LogisticRegression + ExtraTrees)**.
 
 ---
 
@@ -78,9 +79,9 @@ Proyek_Akhir_Pengenalan_Pola/
 | File | Fungsi / Kegunaan |
 |---|---|
 | [`src/__init__.py`](src/__init__.py) | Penanda paket Python agar seluruh modul di dalam `src/` dapat di-import dengan rapi. |
-| [`src/dataset_loader.py`](src/dataset_loader.py) | Membaca daftar nama kelas dari `data.yaml`, menentukan path dataset otomatis (`resolve_dataset_dir`, `resolve_test_images_dir`), melakukan sampling seimbang per kelas (`load_dataset_samples`), dan menyimpan cache indeks ke `cache/`. |
-| [`src/feature_extractor.py`](src/feature_extractor.py) | Mengubah 1 gambar citra (di-resize ke `128x128`) menjadi vektor numerik **32 dimensi** melalui fungsi `extract_color_features` (20 fitur), `extract_texture_glcm` (5 fitur), `extract_shape_hu_moments` (7 fitur), dan `extract_all_features`. |
-| [`src/model_trainer.py`](src/model_trainer.py) | Berisi fungsi `compute_pca_2d` (reduksi 32 fitur ke 2 komponen utama PC1 & PC2) dan `train_and_evaluate_models` (melatih SVM RBF & Random Forest serta menghitung Accuracy, Precision, Recall, F1-Score, dan Confusion Matrix). |
+| [`src/dataset_loader.py`](src/dataset_loader.py) | Membaca daftar nama kelas dari `data.yaml`, menentukan path dataset otomatis (`resolve_dataset_dir`, `resolve_test_images_dir`), memotong ROI *bounding box* (`get_yolo_bbox_crop`), memuat seluruh data + dataset tambahan (`load_additional_dataset_samples`), dan menyimpan cache indeks ke `cache/`. |
+| [`src/feature_extractor.py`](src/feature_extractor.py) | Mengubah citra menjadi vektor fitur hybrid **2.051 dimensi** melalui fungsi `extract_color_features` (222), `extract_texture_features` (92), `extract_shape_features` (457), dan `extract_deep_features_batch` (1.280 dari EfficientNet-B0). |
+| [`src/model_trainer.py`](src/model_trainer.py) | Berisi `HybridFeatureScaler`, `SoftSVMClassifier`, `EnsemblePatternClassifier` (soft-voting SVM + LogisticRegression + ExtraTrees), `compute_pca_2d`, dan `train_and_evaluate_models`. |
 | [`src/visualizer.py`](src/visualizer.py) | Kumpulan fungsi pembuat 5 grafik visualisasi beresolusi tinggi (300 DPI) menggunakan Matplotlib & Seaborn untuk disimpan ke folder `output_figures/`. |
 
 ### 3. Folder Data, Model & Output Grafik
@@ -96,7 +97,7 @@ Proyek_Akhir_Pengenalan_Pola/
 | File | Fungsi / Kegunaan |
 |---|---|
 | [`tests/test_dataset_loader.py`](tests/test_dataset_loader.py) | Menguji apakah `src/dataset_loader.py` bisa membaca 12 kelas dan memuat sampel gambar & label dengan benar. |
-| [`tests/test_feature_extractor.py`](tests/test_feature_extractor.py) | Menguji `src/feature_extractor.py` pada citra sintetis `128x128` untuk memastikan jumlah fitur pas (32 fitur: 20 warna + 5 GLCM + 7 Hu Moments) dan bebas nilai `NaN`/`Inf`. |
+| [`tests/test_feature_extractor.py`](tests/test_feature_extractor.py) | Menguji `src/feature_extractor.py` pada citra sintetis `128x128` untuk memastikan jumlah fitur pas (2.051 fitur hybrid) dan bebas nilai `NaN`/`Inf`. |
 | [`tests/test_model_trainer.py`](tests/test_model_trainer.py) | Menguji `compute_pca_2d` dan `train_and_evaluate_models` pada data acak sintetis agar pipeline pelatihan & metrik evaluasi berjalan tanpa error. |
 | [`tests/test_visualizer.py`](tests/test_visualizer.py) | Menguji semua 5 fungsi plot di `src/visualizer.py` menggunakan gambar dummy. |
 
@@ -193,14 +194,25 @@ Buka [`deteksi_hama_sayuran.ipynb`](deteksi_hama_sayuran.ipynb) dan jalankan sel
 
 ---
 
+## ➕ Menambahkan Dataset Tambahan (Kaggle / ScienceDirect CCMT)
+
+Kode proyek sudah mendukung penggabungan dataset tambahan berbasis folder-per-kelas secara otomatis:
+1. Unduh dataset **Crop Pest and Disease Detection (CCMT)** dari [Kaggle](https://www.kaggle.com/datasets/nirmalsankalana/crop-pest-and-disease-detection) atau [ScienceDirect / Mendeley Data (`S2352340923004250`)](https://www.sciencedirect.com/science/article/pii/S2352340923004250).
+2. Ekstrak ke dalam folder `Proyek_Akhir_Pengenalan_Pola/dataset_tambahan/`.
+3. Jalankan ulang `py -3.11 main.py` — fungsi `load_additional_dataset_samples()` akan otomatis mendeteksi dan memetakan kelas hama yang bersesuaian (seperti *Grasshopper* → `Grasshoppers`, *Leaf Beetle* → `Beetles`, *Fall Armyworm* → `Caterpillars`) lalu menggabungkannya ke data latih.
+
+---
+
 ## 📊 Ringkasan Hasil Evaluasi
+
+Evaluasi dilakukan pada seluruh **1.095 citra validasi** (12 kelas hama) menggunakan model yang dilatih pada seluruh **11.499 citra latih** dengan fitur hybrid **2.051 dimensi**:
 
 | Model Pengenal Pola | Akurasi | Precision (Weighted) | Recall (Weighted) | F1-Score (Weighted) |
 |---|:---:|:---:|:---:|:---:|
-| **Support Vector Machine (SVM - RBF Kernel)** | 16.67% | 15.67% | 16.67% | 15.61% |
-| **Random Forest Classifier (Ensemble)** | **18.06%** | 14.72% | **18.06%** | **15.86%** |
+| **Random Forest Classifier (300 Trees)** | 89.22% | 89.45% | 89.22% | 89.13% |
+| **Ensemble (SVM + LogReg + ExtraTrees)** | 92.79% | 92.91% | 92.79% | 92.79% |
+| **Support Vector Machine (SoftSVM - RBF)** | **92.88%** | **92.99%** | **92.88%** | **92.87%** |
 
 *Catatan Analisis:*
-- Pada klasifikasi 12 kelas, peluang tebakan acak (*random baseline*) adalah **8.33%**, sehingga kedua model berhasil melampaui performa acak (lebih dari 2× lipat pada Random Forest).
-- Kelas dengan warna dan bentuk khas seperti *Bees* dan *Earthworms* lebih mudah dikenali dibandingkan serangga kecil yang warnanya mirip latar dedaunan.
-- Seluruh grafik analisis tersimpan pada folder [`output_figures/`](output_figures/).
+- Pada klasifikasi 12 kelas, peluang tebakan acak (*random baseline*) adalah **8.33%**. Pendekatan **Hybrid Feature Fusion** (Warna + Tekstur GLCM/Gabor/LBP + Bentuk Hu/HOG + *Deep Embeddings* EfficientNet-B0) berhasil meningkatkan akurasi dari **18.06%** → **47.76%** → **92.88%** (~11,1× lebih tinggi dari tebakan acak).
+- Model terbaik tersimpan di [`models/model_hama.joblib`](models/model_hama.joblib) (48,27 MB) dan seluruh grafik analisis tersimpan pada folder [`output_figures/`](output_figures/).

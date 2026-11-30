@@ -38,6 +38,7 @@ def test_feature_extractor():
     all_feats = extract_all_features(synthetic_img)
     feat_names = get_feature_names()
     assert len(all_feats) == len(feat_names), f"Feature length {len(all_feats)} != names length {len(feat_names)}"
+    assert len(all_feats) == 2051, f"Expected 2051 hybrid features, got {len(all_feats)}"
     print(f"[TEST PASS] Feature extraction passed! Total features: {len(all_feats)}")
 
 if __name__ == '__main__':

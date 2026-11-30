@@ -12,7 +12,7 @@ def test_model_trainer():
     np.random.seed(42)
     n_samples_train = 120
     n_samples_test = 36
-    n_features = 32
+    n_features = 2051
     n_classes = 12
 
     X_train = np.random.randn(n_samples_train, n_features)
@@ -32,8 +32,9 @@ def test_model_trainer():
     results = train_and_evaluate_models(X_train, y_train, X_test, y_test, class_names)
     assert "SVM" in results, "SVM not in results"
     assert "RandomForest" in results, "RandomForest not in results"
+    assert "Ensemble" in results, "Ensemble not in results"
 
-    for model_name in ["SVM", "RandomForest"]:
+    for model_name in ["SVM", "RandomForest", "Ensemble"]:
         res = results[model_name]
         assert "accuracy" in res
         assert "precision" in res
